@@ -67,6 +67,8 @@ class LR1_G():
         :param token:
         :return:
         '''
+        if not token:
+            return False, ['词法分析结果为空，无法进行语法分析！']
         token.append(('#', 'BOUND', token[-1][2], token[-1][3] + 1))
         # 定义状态栈， 符号栈
         State = ['0']
@@ -130,6 +132,28 @@ class LR1_G():
                         value = all_sheet[key]
                         State.append(value)
                         sigs.append(l)
+                        # 特殊检查：如果归约的是 VDCL 或 DCL，下一个token应该是分号
+                        if (l == 'VDCL' or l == 'DCL') and idx < len(token):
+                            # 检查新状态下是否期望分号
+                            semicolon_key = str(value) + '->' + ';'
+                            if semicolon_key in all_sheet:
+                                # 期望分号，但实际token不是分号
+                                if token[idx][0] != ';':
+                                    # 找到变量声明中的最后一个标识符
+                                    var_name = '变量声明'
+                                    var_row = 0
+                                    var_col = 0
+                                    # 从栈中查找最后一个标识符（在归约前，sigs中应该还有相关信息）
+                                    # 或者从token中查找：往前查找，找到最后一个IDT类型的token
+                                    for i in range(idx - 1, -1, -1):
+                                        if i < len(token) and len(token[i]) > 1 and token[i][1] == 'IDT':
+                                            var_name = token[i][0]
+                                            var_row = token[i][2]
+                                            var_col = token[i][3] + len(token[i][0])
+                                            break
+                                    info = var_name + ' 后面缺少分号(;)！' + ':: row: '+str(var_row) + '  col: '+ str(var_col)
+                                    infos.append(info)
+                                    fg = False
                     else:
                         info = token[idx][0] + '附近出现语法错误！' + ':: row: '+str(token[idx][2]) + '  col: '+ str(token[idx][3])
                         infos.append(info)
@@ -143,7 +167,7 @@ class LR1_G():
                     fg = True
                     break
                 elif str(value).isdigit():
-                    info = token[idx] + '异常！'
+                    info = str(token[idx][0]) + '异常！'
                     infos.append(info)
                     # print('异常！')
                 else:
@@ -167,7 +191,7 @@ class LR1_G():
         token, errors = parseString(s)
         if errors:
             # print('词法分析不通过！')
-            return
+            return False, errors
         else:
             return self.doentry(token)
 

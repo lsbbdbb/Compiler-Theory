@@ -1,27 +1,38 @@
 # -*- coding: utf-8 -*-
 """
-Created on Wed Mar  4 14:45:15 2020
-
-@author: Administrator
+Python switch-case 语法糖实现
+用于 extract_word.py 中的词法分析状态机
 """
 
-# This class provides the functionality we want. You only need to look at
-# this if you want to know how this works. It only needs to be defined
-# once, no need to muck around with its internals.
-class switch(object):
+class switch:
+    """switch-case 语法糖类
+    
+    用法：
+        for case in switch(value):
+            if case(0):
+                # 处理 value == 0
+            elif case(1):
+                # 处理 value == 1
+            elif case(2):
+                # 处理 value == 2
+    """
+    
     def __init__(self, value):
         self.value = value
-        self.fall = False
+        self.found = False
+    
     def __iter__(self):
-        """Return the match method once, then stop"""
-        yield self.match
+        return self
+    
+    def __next__(self):
+        if not self.found:
+            self.found = True
+            return self
         raise StopIteration
-    def match(self, *args):
-        """Indicate whether or not to enter a case suite"""
-        if self.fall or not args:
+    
+    def __call__(self, *args):
+        """检查是否匹配某个值"""
+        if self.value in args:
             return True
-        elif self.value in args: # changed for v1.5, see below
-            self.fall = True
-            return True
-        else:
-            return False
+        return False
+
